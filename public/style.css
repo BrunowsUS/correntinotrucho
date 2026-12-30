@@ -1,0 +1,85 @@
+/* WEB02 extends the approved v2 components. */
+@media (min-width: 741px) {
+  #juego img { aspect-ratio: 1.48; object-position: 42% center }
+}
+.feature img, .feature video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 20px;
+}
+.feature, .feature > * { min-width: 0 }
+.feature video:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px }
+.feature div > p:not(.kicker) { margin-bottom: 0 }
+.feature h2 { text-wrap: balance }
+.feature a { text-decoration: underline; text-underline-offset: 4px }
+#teaser { row-gap: 24px }
+.poster { display: grid; place-items: center; border-radius: 20px; background: var(--navy) }
+.poster > * { grid-area: 1 / 1 }
+.poster svg {
+  position: relative;
+  width: clamp(54px, 5vw, 74px);
+  height: auto;
+  padding: 14px;
+  border-radius: 50%;
+  background: var(--gold);
+  fill: var(--navy);
+  stroke: none;
+}
+.poster:is(:hover, :focus-visible) svg { background: var(--cream) }
+.transcript { grid-column: 1 / -1 }
+.transcript div { padding-bottom: 1rem }
+.transcript div > p:not(.kicker) { max-width: 76ch; margin: 0 auto .9rem; padding: 0 }
+.transcript strong { color: var(--cream); margin-right: .4rem }
+.more { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; margin-top: .75rem }
+.more svg { width: 18px; height: 18px; transform: rotate(-45deg) }
+.more:hover { color: var(--gold) }
+#corrientes { border-top: none }
+.dedication { color: var(--cream); font-weight: 500 }
+#release, .credits > div { min-width: 0 }
+#release [role="status"] strong { color: var(--cream); font-weight: 600 }
+#release .package { display: block; margin-top: .85rem; color: var(--cream) }
+#release .package + p { margin-top: .4rem }
+.credits a { overflow-wrap: anywhere }
+#archivo, #descarga { border-top: 1px solid var(--line) }
+#archivo h3 { font-size: 1.25rem; margin-block: 1rem .4rem }
+#archivo p { font-size: 1rem; max-width: 42ch }
+#creditos { margin-top: 1.25rem; max-width: 48ch }
+#creditos p { margin-top: 0; font-size: 1rem }
+#creditos summary + p { margin-top: .75rem }
+@media (max-width: 740px) {
+  #corrientes img { grid-row: 2 }
+  .feature { gap: 22px }
+  #archivo .strip { --cols: 1; margin-right: 0; padding-right: 0 }
+}
+
+/* The developer's letter uses the serif from the R4 closing title. */
+@font-face {
+  font-family: Lora;
+  src: url("./assets/lora/lora-latin-wght-normal.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+.message {
+  padding-block: var(--space);
+  border-top: 1px solid var(--line);
+}
+.message > div {
+  max-width: 41rem;
+  margin-inline: auto;
+  font: 400 clamp(1.04rem, 1rem + .18vw, 1.18rem)/1.7 Lora, Georgia, serif;
+}
+.message h2 {
+  font-size: clamp(1.6rem, 1.14rem + 1.2vw, 2.1rem);
+  letter-spacing: -.02em;
+  line-height: 1.25;
+  text-wrap: balance;
+  margin-bottom: 1em;
+}
+.message p { text-wrap: pretty }
+.message p + p { margin-top: 1.1em }
+.message strong { font-weight: 600; color: var(--cream) }
+.message em { color: var(--cream) }
+.message .signature { margin-top: .45em }
+.message .signature strong { color: var(--gold) }
