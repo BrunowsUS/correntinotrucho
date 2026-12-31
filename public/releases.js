@@ -3,8 +3,10 @@
   const { repository, package: file } = root.dataset;
   if (!/^[\w-]+\/[\w.-]+$/.test(repository) || /\/\.{1,2}$/.test(repository) || !/^[\w.-]+\.zip$/.test(file)) return;
 
-  const alphaTag = "v0.1.0-alpha.1";
-  const alphaDigest = "fe21800a2cc341401b8d1035f1315983db65c0bedc317014a896cad07565beb7";
+  const alphaDigests = new Map([
+    ["v0.1.0-alpha.1", "fe21800a2cc341401b8d1035f1315983db65c0bedc317014a896cad07565beb7"],
+    ["v0.1.0-alpha.2", "bcdb3922c970f87dba810b57b207b2ee58d439fee43f4bd6acf3ce6762113482"],
+  ]);
   const status = root.querySelector('[role="status"]');
   const history = root.querySelector("#history");
   const releases = `https://github.com/${repository}/releases`;
@@ -90,7 +92,7 @@
       for (const release of list) {
         const { tag_name: tag, published_at: date, assets } = release;
         if (release.draft !== false) continue;
-        const alpha = release.prerelease === true && tag === alphaTag;
+        const alpha = release.prerelease === true && alphaDigests.has(tag);
         if (!alpha && (release.prerelease !== false || typeof tag !== "string" || !/^v\d+\.\d+\.\d+$/.test(tag))) continue;
         if (typeof date !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(date) ||
             !Number.isFinite(Date.parse(date)) || new Date(date).toISOString() !== date.replace("Z", ".000Z") ||
@@ -107,7 +109,7 @@
           [file + ".sha256", "SHA256SUMS", "SHA256SUMS.txt"].includes(a.name) &&
           a.browser_download_url === url.slice(0, -file.length) + a.name);
         const digest = /^sha256:[a-f0-9]{64}$/i.test(asset.digest) ? asset.digest.slice(7) : null;
-        if (alpha && digest?.toLowerCase() !== alphaDigest) continue;
+        if (alpha && digest?.toLowerCase() !== alphaDigests.get(tag)) continue;
         published.set(tag, { tag, alpha, notes: release.body, date, count, size, url, digest, checksum: checksum?.browser_download_url });
       }
       if (!response.headers.get("Link")?.includes('rel="next"')) {
