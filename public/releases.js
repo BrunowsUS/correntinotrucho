@@ -28,6 +28,11 @@
   const history = root.querySelector("#history");
   const releases = `https://github.com/${repository}/releases`;
   const endpoint = `https://api.github.com/repos/${repository}/releases`;
+  const approved = document.querySelector("#approved-download");
+  const approvedLink = approved?.querySelector(".action")?.href;
+  const hasApproved = approvedLink === releases + "/download/" + approved?.dataset.tag + "/" + file;
+  if (!hasApproved) approved?.remove();
+  const cacheKey = "ct:releases:2:" + repository;
   const messages = {
     "es-AR": {
       download: "Descargar para Windows",
@@ -39,7 +44,7 @@
       notes: "Notas de la versión",
       github: "Leer en GitHub",
       unavailable: "No se pudieron consultar las versiones.",
-      limited: "GitHub limitó las consultas. Probá de nuevo más tarde.",
+      noCount: "El contador de descargas no está disponible por el momento.",
       fallback: "Ver versiones en GitHub",
       count: n => n === 1 ? "1 descarga" : n.toLocaleString("es-AR") + " descargas",
       total: "en total para Windows. Una persona puede descargar el juego más de una vez",
@@ -54,7 +59,7 @@
       notes: "Notas da versão",
       github: "Ler no GitHub",
       unavailable: "Não foi possível consultar as versões.",
-      limited: "O GitHub limitou as consultas. Tente novamente mais tarde.",
+      noCount: "O contador de downloads está temporariamente indisponível.",
       fallback: "Ver versões no GitHub",
       count: n => n === 1 ? "1 download" : n.toLocaleString("pt-BR") + " downloads",
       total: "no total para Windows. Uma pessoa pode baixar o jogo mais de uma vez",
@@ -69,7 +74,7 @@
       notes: "Release notes",
       github: "Read on GitHub",
       unavailable: "Couldn't load the releases.",
-      limited: "GitHub has limited requests. Try again later.",
+      noCount: "The download count is temporarily unavailable.",
       fallback: "View releases on GitHub",
       count: n => n === 1 ? "1 download" : n.toLocaleString("en") + " downloads",
       total: "across Windows releases. One person can download the game more than once",
@@ -101,8 +106,25 @@
     return a;
   }
 
-  async function packages(signal) {
-    const published = new Map();
+  function readCache() {
+    try {
+      const entry = JSON.parse(sessionStorage.getItem(cacheKey));
+      if (entry?.until > Date.now()) return entry;
+    } catch { /* Storage may be disabled. */ }
+    return null;
+  }
+
+  function remember(entry) {
+    try { sessionStorage.setItem(cacheKey, JSON.stringify(entry)); } catch { /* Optional cache. */ }
+  }
+
+  class InvalidRelease extends Error {}
+
+  async function availablePackages(signal) {
+    const cached = readCache();
+    if (cached?.limited) throw new Error("Rate limit");
+    if (Array.isArray(cached?.list)) return packages(cached.list);
+    const list = [];
     for (let page = 1; page <= 5; page++) {
       const response = await fetch(`${endpoint}?per_page=100&page=${page}`, {
         signal, credentials: "omit", referrerPolicy: "no-referrer", redirect: "error",
@@ -110,58 +132,84 @@
       });
       if (response.status === 429 || (response.status === 403 &&
           (response.headers.get("X-RateLimit-Remaining") === "0" || response.headers.has("Retry-After")))) {
+        const until = Math.max(Date.now() + 60_000,
+          Date.now() + (Number(response.headers.get("Retry-After")) || 0) * 1000,
+          (Number(response.headers.get("X-RateLimit-Reset")) || 0) * 1000);
+        remember({ until, limited: true });
         throw new Error("Rate limit");
       }
+      if (response.status === 404 || response.status === 410) return [];
       if (!response.ok) throw new Error("API");
-      const list = await response.json();
-      if (!Array.isArray(list)) throw new Error("Unexpected release list");
-      for (const release of list) {
-        const { tag_name: tag, published_at: date, assets } = release;
-        if (release.draft !== false) continue;
-        const reviewed = reviewedPackages.get(tag);
-        const alpha = release.prerelease === true && Boolean(reviewed);
-        if (!alpha && (release.prerelease !== false || typeof tag !== "string" || !/^v\d+\.\d+\.\d+$/.test(tag))) continue;
-        if (typeof date !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(date) ||
-            !Number.isFinite(Date.parse(date)) || new Date(date).toISOString() !== date.replace("Z", ".000Z") ||
-            !Array.isArray(assets)) throw new Error("Invalid release");
-        const asset = assets.find(a => a.name === file && a.state === "uploaded");
-        if (!asset) continue;
-        const url = asset.browser_download_url;
-        const count = asset.download_count;
-        const size = asset.size;
-        if (url !== `${releases}/download/${tag}/${file}` ||
-            !Number.isSafeInteger(size) || size <= 0 ||
-            !Number.isSafeInteger(count) || count < 0) throw new Error("Invalid package");
-        const checksum = assets.find(a => a.state === "uploaded" &&
-          [file + ".sha256", "SHA256SUMS", "SHA256SUMS.txt"].includes(a.name) &&
-          a.browser_download_url === url.slice(0, -file.length) + a.name);
-        const digest = /^sha256:[a-f0-9]{64}$/i.test(asset.digest) ? asset.digest.slice(7) : null;
-        if (reviewed && digest?.toLowerCase() !== reviewed.zipHash) continue;
-        const expected = reviewed?.installer;
-        const installer = expected && assets.find(a =>
-          a.name === expected.name && a.state === "uploaded" && a.digest === "sha256:" + expected.hash &&
-          a.browser_download_url === releases + "/download/" + tag + "/" + expected.name &&
-          a.size === expected.size && Number.isSafeInteger(a.download_count) && a.download_count >= 0);
-        const transfers = count + (installer ? installer.download_count : 0);
-        if (!Number.isSafeInteger(transfers)) throw new Error("Invalid count");
-        published.set(tag, { tag, alpha, installer, notes: release.body, date, count: transfers, size, url, digest, checksum: checksum?.browser_download_url });
-      }
+      const batch = await response.json();
+      if (!Array.isArray(batch)) throw new Error("Unexpected release list");
+      list.push(...batch);
       if (!response.headers.get("Link")?.includes('rel="next"')) {
-        return [...published.values()].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+        const versions = packages(list);
+        remember({ until: Date.now() + 300_000, list });
+        return versions;
       }
     }
     throw new Error("Incomplete history");
   }
 
+  function packages(list) {
+    const published = new Map();
+    for (const release of list) {
+      if (!release || typeof release !== "object") throw new InvalidRelease("Invalid release");
+      const { tag_name: tag, published_at: date, assets } = release;
+      if (release.draft !== false) continue;
+      const reviewed = reviewedPackages.get(tag);
+      const alpha = release.prerelease === true && Boolean(reviewed);
+      if (!alpha && (release.prerelease !== false || typeof tag !== "string" || !/^v\d+\.\d+\.\d+$/.test(tag))) continue;
+      if (typeof date !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(date) ||
+          !Number.isFinite(Date.parse(date)) || new Date(date).toISOString() !== date.replace("Z", ".000Z") ||
+          !Array.isArray(assets)) throw new InvalidRelease("Invalid release");
+      const asset = assets.find(a => a.name === file && a.state === "uploaded");
+      if (!asset) continue;
+      const url = asset.browser_download_url;
+      const count = asset.download_count;
+      const size = asset.size;
+      if (url !== `${releases}/download/${tag}/${file}` ||
+          !Number.isSafeInteger(size) || size <= 0 ||
+          !Number.isSafeInteger(count) || count < 0) throw new InvalidRelease("Invalid package");
+      const checksum = assets.find(a => a.state === "uploaded" &&
+        [file + ".sha256", "SHA256SUMS", "SHA256SUMS.txt"].includes(a.name) &&
+        a.browser_download_url === url.slice(0, -file.length) + a.name);
+      const digest = /^sha256:[a-f0-9]{64}$/i.test(asset.digest) ? asset.digest.slice(7) : null;
+      if (reviewed && digest?.toLowerCase() !== reviewed.zipHash) continue;
+      const expected = reviewed?.installer;
+      const installer = expected && assets.find(a =>
+        a.name === expected.name && a.state === "uploaded" && a.digest === "sha256:" + expected.hash &&
+        a.browser_download_url === releases + "/download/" + tag + "/" + expected.name &&
+        a.size === expected.size && Number.isSafeInteger(a.download_count) && a.download_count >= 0);
+      const transfers = count + (installer ? installer.download_count : 0);
+      if (!Number.isSafeInteger(transfers)) throw new InvalidRelease("Invalid count");
+      published.set(tag, { tag, alpha, installer, notes: release.body, date, count: transfers, size, url, digest, checksum: checksum?.browser_download_url });
+    }
+    return [...published.values()].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+  }
+
+  function showDownload(tag, alpha) {
+    const action = document.querySelector(".actions a");
+    action.href = "#descarga";
+    action.innerHTML = '<svg aria-hidden="true"><use href="#download"/></svg>';
+    action.append(alpha ? words.alpha : action.dataset.ready);
+    const stage = document.querySelector("#stage");
+    stage.textContent = tag;
+    stage.hidden = false;
+  }
+
   async function load() {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 6000);
-    const empty = status.firstElementChild;
     status.setAttribute("aria-busy", "true");
     try {
-      const versions = await packages(controller.signal);
+      const versions = await availablePackages(controller.signal);
       const latest = versions.find(version => !version.alpha) || versions[0];
-      if (!latest) return;
+      if (!latest) {
+        approved?.remove();
+        return;
+      }
       const button = link(latest.url, latest.installer ? words.portable : latest.alpha ? words.alpha : words.download);
       button.className = "action";
       const metadata = document.createElement("span");
@@ -169,7 +217,7 @@
       metadata.append(latest.tag, " · ", publishedDate(latest.date), " · ZIP ", fileSize(latest.size));
       const stats = document.createElement("p");
       const total = versions.reduce((sum, v) => sum + v.count, 0);
-      if (!Number.isSafeInteger(total)) throw new Error("Invalid total");
+      if (!Number.isSafeInteger(total)) throw new InvalidRelease("Invalid total");
       stats.textContent = `${words.count(total)} ${words.total}.`;
       const items = document.createElement("ul");
       for (const { tag, date, count } of versions) {
@@ -227,19 +275,16 @@
         status.append(check);
       }
       history.replaceChildren(items);
-      const action = document.querySelector(".actions a");
-      action.href = "#descarga";
-      action.innerHTML = '<svg aria-hidden="true"><use href="#download"/></svg>';
-      action.append(latest.alpha ? words.alpha : action.dataset.ready);
-      const stage = document.querySelector("#stage");
-      stage.textContent = latest.tag;
-      stage.hidden = false;
+      showDownload(latest.tag, latest.alpha);
     } catch (error) {
+      const useApproved = hasApproved && !(error instanceof InvalidRelease);
+      if (useApproved) showDownload(approved.dataset.tag, true);
+      else approved?.remove();
       const notice = document.createElement("p");
-      notice.textContent = error.message === "Rate limit" ? words.limited : words.unavailable;
+      notice.textContent = useApproved ? words.noCount : words.unavailable;
       history.lang = locale;
       notice.lang = locale;
-      status.replaceChildren(empty, notice);
+      status.append(notice);
       history.replaceChildren();
       const p = document.createElement("p");
       p.lang = locale;
