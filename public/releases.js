@@ -88,7 +88,11 @@
         if (url !== `${releases}/download/${tag}/${file}` ||
             !Number.isSafeInteger(size) || size <= 0 ||
             !Number.isSafeInteger(count) || count < 0) throw new Error("Invalid package");
-        published.set(tag, { tag, date, count, size, url });
+        const checksum = assets.find(a => a.state === "uploaded" &&
+          [file + ".sha256", "SHA256SUMS", "SHA256SUMS.txt"].includes(a.name) &&
+          a.browser_download_url === url.slice(0, -file.length) + a.name);
+        const digest = /^sha256:[a-f0-9]{64}$/i.test(asset.digest) ? asset.digest.slice(7) : null;
+        published.set(tag, { tag, date, count, size, url, digest, checksum: checksum?.browser_download_url });
       }
       if (!response.headers.get("Link")?.includes('rel="next"')) {
         return [...published.values()].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
@@ -116,13 +120,29 @@
       if (!Number.isSafeInteger(total)) throw new Error("Invalid total");
       stats.textContent = `${words.count(total)} ${words.total}.`;
       const items = document.createElement("ul");
-      for (const { tag, date } of versions) {
+      for (const { tag, date, count } of versions) {
         const row = document.createElement("li");
-        row.append(link(`${releases}/tag/${tag}`, tag), " · ", publishedDate(date));
+        row.append(link(`${releases}/tag/${tag}`, tag), " · ", publishedDate(date), " · ", words.count(count));
         items.append(row);
       }
       status.lang = history.lang = locale;
       status.replaceChildren(button, metadata, stats);
+      const notes = { "es-AR": "Notas de la versión", "pt-BR": "Notas da versão", en: "Release notes" };
+      status.append(link(releases + "/tag/" + latest.tag, notes[locale]));
+      if (latest.digest || latest.checksum) {
+        const check = document.createElement("details");
+        const title = document.createElement("summary");
+        title.textContent = "SHA-256";
+        check.append(title);
+        if (latest.digest) {
+          const code = document.createElement("code");
+          code.textContent = latest.digest;
+          check.append(code);
+        } else {
+          check.append(link(latest.checksum, latest.checksum.split("/").pop()));
+        }
+        status.append(check);
+      }
       history.replaceChildren(items);
       const action = document.querySelector(".actions a");
       action.href = "#descarga";
@@ -137,11 +157,11 @@
       history.lang = locale;
       notice.lang = locale;
       status.replaceChildren(empty, notice);
-      history.replaceChildren(link(releases, words.fallback));
+      history.replaceChildren();
       const p = document.createElement("p");
       p.lang = locale;
       p.append(link(releases, words.fallback));
-      status.append(p);
+      history.append(p);
     } finally {
       status.setAttribute("aria-busy", "false");
       clearTimeout(timeout);

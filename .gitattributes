@@ -1,3 +1,4 @@
 /public/** -text
 /SHA256SUMS text eol=lf
 /.github/workflows/*.yml text eol=lf
+/deploy/** text eol=lf

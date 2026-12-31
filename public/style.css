@@ -1,6 +1,6 @@
 /* WEB02 extends the approved v2 components. */
 @media (min-width: 741px) {
-  #juego img { aspect-ratio: 1.48; object-position: 42% center }
+  #juego img { aspect-ratio: 16 / 9; object-fit: contain }
 }
 .feature img, .feature video {
   display: block;
@@ -40,6 +40,7 @@
 #release, .credits > div { min-width: 0 }
 #release [role="status"] strong { color: var(--cream); font-weight: 600 }
 #release .package { display: block; margin-top: .85rem; color: var(--cream) }
+#release code { display: block; overflow-wrap: anywhere; font-size: .875rem }
 #release .package + p { margin-top: .4rem }
 .credits a { overflow-wrap: anywhere }
 #archivo, #descarga { border-top: 1px solid var(--line) }

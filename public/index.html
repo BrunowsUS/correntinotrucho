@@ -2,18 +2,19 @@
 <html lang="es-AR">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com https://cloudflareinsights.com; base-uri 'none'; object-src 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#071c36">
   <title>PYHARE · Terror en Corrientes | Correntino Trucho</title>
   <meta name="description" content="PYHARE es un juego de terror y supervivencia inspirado en el folclore de Corrientes. Mirá el teaser, las capturas y cómo fue cambiando el juego.">
-  <link rel="canonical" href="https://brunowsus.github.io/correntinotrucho/">
+  <link rel="canonical" href="https://correntinotrucho.pages.dev/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Correntino Trucho">
   <meta property="og:locale" content="es_AR">
-  <meta property="og:url" content="https://brunowsus.github.io/correntinotrucho/">
+  <meta property="og:url" content="https://correntinotrucho.pages.dev/">
   <meta property="og:title" content="PYHARE · Una carta de amor a Corrientes">
   <meta property="og:description" content="Un tropero, una estancia y una noche por delante. Mirá el teaser del primer juego de Correntino Trucho.">
-  <meta property="og:image" content="https://brunowsus.github.io/correntinotrucho/assets/teaser/pyhare-r4.jpg">
+  <meta property="og:image" content="https://correntinotrucho.pages.dev/assets/teaser/pyhare-r4.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -21,7 +22,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="PYHARE · Una carta de amor a Corrientes">
   <meta name="twitter:description" content="Un tropero, una estancia y una noche por delante. Mirá el teaser del primer juego de Correntino Trucho.">
-  <meta name="twitter:image" content="https://brunowsus.github.io/correntinotrucho/assets/teaser/pyhare-r4.jpg">
+  <meta name="twitter:image" content="https://correntinotrucho.pages.dev/assets/teaser/pyhare-r4.jpg">
   <meta name="twitter:image:alt" content="PYHARE. El tropero frente a la capilla iluminada, entre luciérnagas.">
   <link rel="icon" type="image/png" sizes="96x96" href="./assets/brand/icon-96.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/brand/icon-180.png">
@@ -189,7 +190,7 @@
     </section>
 
     <section id="juego" class="play wrap" aria-labelledby="play-title">
-      <img src="./assets/web02/estancia-960.webp" width="960" height="540" alt="Ilustración basada en el menú de PYHARE. Los faroles alumbran la galería de la estancia de noche." loading="lazy">
+      <img src="./assets/pyhare/casa-960.webp" width="960" height="540" alt="El tropero dentro de la casa de la estancia, de noche." loading="lazy">
       <div>
         <p class="kicker">Cómo se juega</p>
         <h2 id="play-title">Aguantá hasta el amanecer</h2>
@@ -265,9 +266,9 @@
       </div>
       <ul class="strip">
         <li>
-          <a href="./assets/web02/estudio-1600.webp"><img src="./assets/web02/estudio-544.webp" width="544" height="306" alt="Un dibujo de la casa sin techo, con dos sillas, una mesa y una ventana con postigos verdes." loading="lazy"></a>
-          <h3>Diseño del interior</h3>
-          <p>Así imaginábamos la casa por dentro, con la mesa en el medio y la cocina a leña contra la pared.</p>
+          <a href="./assets/web02/tropero-864.webp"><img src="./assets/web02/tropero-544.webp" width="544" height="306" alt="Tres filas de seis cuadros del tropero caminando, corriendo y atacando con el facón." loading="lazy"></a>
+          <h3>Los movimientos del tropero</h3>
+          <p>Estos son algunos de los cuadros que usamos para que el tropero camine, corra y ataque con el facón.</p>
         </li>
         <li>
           <a href="./assets/web02/prototipo-1280.webp"><img src="./assets/web02/prototipo-544.webp" width="544" height="306" alt="Prototipo con dos paredes, un piso de madera y una lámpara encendida." loading="lazy"></a>
@@ -328,8 +329,8 @@
         <h2 id="requisitos">Requisitos del sistema</h2>
         <dl>
           <div><dt>Sistema</dt><dd>Windows de 64 bits</dd></div>
-          <div><dt>Gráficos</dt><dd>Compatibles con OpenGL 3.3</dd></div>
-          <div><dt>Espacio libre</dt><dd>1 GB para descargar y extraer</dd></div>
+          <div><dt>Gráficos</dt><dd>Modo de compatibilidad de Godot</dd></div>
+          <div><dt>Espacio libre</dt><dd>A confirmar con la versión final</dd></div>
           <div><dt>Controles</dt><dd>Teclado y mouse</dd></div>
         </dl>
         <p class="note">Datos de la versión de prueba. Los requisitos mínimos todavía están en evaluación.</p>
