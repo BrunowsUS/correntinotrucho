@@ -3,6 +3,8 @@
   const { repository, package: file } = root.dataset;
   if (!/^[\w-]+\/[\w.-]+$/.test(repository) || /\/\.{1,2}$/.test(repository) || !/^[\w.-]+\.zip$/.test(file)) return;
 
+  const alphaTag = "v0.1.0-alpha.1";
+  const alphaDigest = "fe21800a2cc341401b8d1035f1315983db65c0bedc317014a896cad07565beb7";
   const status = root.querySelector('[role="status"]');
   const history = root.querySelector("#history");
   const releases = `https://github.com/${repository}/releases`;
@@ -10,6 +12,10 @@
   const messages = {
     "es-AR": {
       download: "Descargar para Windows",
+      alpha: "Descargar Alpha",
+      notice: "PYHARE está en desarrollo.",
+      notes: "Notas de la versión",
+      github: "Leer en GitHub",
       unavailable: "No se pudieron consultar las versiones.",
       limited: "GitHub limitó las consultas. Probá de nuevo más tarde.",
       fallback: "Ver versiones en GitHub",
@@ -18,6 +24,10 @@
     },
     "pt-BR": {
       download: "Baixar para Windows",
+      alpha: "Baixar Alpha",
+      notice: "PYHARE está em desenvolvimento.",
+      notes: "Notas da versão",
+      github: "Ler no GitHub",
       unavailable: "Não foi possível consultar as versões.",
       limited: "O GitHub limitou as consultas. Tente novamente mais tarde.",
       fallback: "Ver versões no GitHub",
@@ -26,6 +36,10 @@
     },
     en: {
       download: "Download for Windows",
+      alpha: "Download Alpha",
+      notice: "PYHARE is in development.",
+      notes: "Release notes",
+      github: "Read on GitHub",
       unavailable: "Couldn't load the releases.",
       limited: "GitHub has limited requests. Try again later.",
       fallback: "View releases on GitHub",
@@ -75,8 +89,9 @@
       if (!Array.isArray(list)) throw new Error("Unexpected release list");
       for (const release of list) {
         const { tag_name: tag, published_at: date, assets } = release;
-        if (release.draft !== false || release.prerelease !== false) continue;
-        if (typeof tag !== "string" || !/^v\d+\.\d+\.\d+$/.test(tag)) continue;
+        if (release.draft !== false) continue;
+        const alpha = release.prerelease === true && tag === alphaTag;
+        if (!alpha && (release.prerelease !== false || typeof tag !== "string" || !/^v\d+\.\d+\.\d+$/.test(tag))) continue;
         if (typeof date !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(date) ||
             !Number.isFinite(Date.parse(date)) || new Date(date).toISOString() !== date.replace("Z", ".000Z") ||
             !Array.isArray(assets)) throw new Error("Invalid release");
@@ -92,7 +107,8 @@
           [file + ".sha256", "SHA256SUMS", "SHA256SUMS.txt"].includes(a.name) &&
           a.browser_download_url === url.slice(0, -file.length) + a.name);
         const digest = /^sha256:[a-f0-9]{64}$/i.test(asset.digest) ? asset.digest.slice(7) : null;
-        published.set(tag, { tag, date, count, size, url, digest, checksum: checksum?.browser_download_url });
+        if (alpha && digest?.toLowerCase() !== alphaDigest) continue;
+        published.set(tag, { tag, alpha, notes: release.body, date, count, size, url, digest, checksum: checksum?.browser_download_url });
       }
       if (!response.headers.get("Link")?.includes('rel="next"')) {
         return [...published.values()].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
@@ -108,9 +124,9 @@
     status.setAttribute("aria-busy", "true");
     try {
       const versions = await packages(controller.signal);
-      const latest = versions[0];
+      const latest = versions.find(version => !version.alpha) || versions[0];
       if (!latest) return;
-      const button = link(latest.url, words.download);
+      const button = link(latest.url, latest.alpha ? words.alpha : words.download);
       button.className = "action";
       const metadata = document.createElement("span");
       metadata.className = "package";
@@ -127,8 +143,25 @@
       }
       status.lang = history.lang = locale;
       status.replaceChildren(button, metadata, stats);
-      const notes = { "es-AR": "Notas de la versión", "pt-BR": "Notas da versão", en: "Release notes" };
-      status.append(link(releases + "/tag/" + latest.tag, notes[locale]));
+      if (latest.alpha) {
+        const notice = document.createElement("p");
+        notice.textContent = words.notice;
+        status.prepend(notice);
+        if (typeof latest.notes === "string" && latest.notes.trim()) {
+          const details = document.createElement("details");
+          const summary = document.createElement("summary");
+          summary.textContent = words.notes;
+          details.append(summary);
+          for (const paragraph of latest.notes.trim().split(/\r?\n\s*\n/)) {
+            const p = document.createElement("p");
+            p.lang = "es-AR";
+            p.textContent = paragraph;
+            details.append(p);
+          }
+          status.append(details);
+        }
+      }
+      status.append(link(releases + "/tag/" + latest.tag, latest.alpha && typeof latest.notes === "string" && latest.notes.trim() ? words.github : words.notes));
       if (latest.digest || latest.checksum) {
         const check = document.createElement("details");
         const title = document.createElement("summary");
@@ -147,7 +180,7 @@
       const action = document.querySelector(".actions a");
       action.href = "#descarga";
       action.innerHTML = '<svg aria-hidden="true"><use href="#download"/></svg>';
-      action.append(action.dataset.ready);
+      action.append(latest.alpha ? words.alpha : action.dataset.ready);
       const stage = document.querySelector("#stage");
       stage.textContent = latest.tag;
       stage.hidden = false;
