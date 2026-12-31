@@ -23,6 +23,14 @@
         hash: "32ecf3217860ec70949a7f794818d156bd9aff02ad4578aff965ea39367b8fda",
       },
     }],
+    ["v1.0.2", {
+      zipHash: "0bfa6aa4b4f3f0e181ec1aa080d61ab04b994262c0a08cf8654107efd265b966",
+      installer: {
+        name: "PYHARE-1.0.2-Setup-x64.exe",
+        size: 193052621,
+        hash: "c423d78d95bdb00532109bd696da7367f23caf6bd06d2219f3586cb7c64806b4",
+      },
+    }],
   ]);
   const status = root.querySelector('[role="status"]');
   const history = root.querySelector("#history");
@@ -32,7 +40,7 @@
   const approvedLink = approved?.querySelector(".action")?.href;
   const hasApproved = approvedLink === releases + "/download/" + approved?.dataset.tag + "/" + file;
   if (!hasApproved) approved?.remove();
-  const cacheKey = "ct:releases:2:" + repository;
+  const cacheKey = "ct:releases:3:" + repository;
   const messages = {
     "es-AR": {
       download: "Descargar para Windows",
