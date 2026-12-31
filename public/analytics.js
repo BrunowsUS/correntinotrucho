@@ -2,8 +2,9 @@
 (() => {
   const siteId = "52c3bf8145274c79ad35412d83fc0b8f";
   if (!/^[a-f0-9]{32}$/i.test(siteId)) return;
+  const base = "/correntinotrucho/";
   if (location.origin !== "https://brunowsus.github.io" ||
-      location.pathname !== "/correntinotrucho/" || location.search ||
+      !["", "en/", "pt/"].some(route => location.pathname === base + route) || location.search ||
       navigator.globalPrivacyControl || navigator.doNotTrack === "1") return;
   const script = document.createElement("script");
   script.type = "module";

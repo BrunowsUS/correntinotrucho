@@ -94,3 +94,14 @@
 .message em { color: var(--cream) }
 .message .signature { margin-top: .45em }
 .message .signature strong { color: var(--gold) }
+
+#principal .languages { display:inline-flex; align-items:center; gap:1px; border-left:1px solid var(--line); padding-left:8px }
+#principal .languages a { justify-content:center; padding:0 6px; font-size:.75rem; letter-spacing:.035em; min-width:29px; min-height:36px; border-radius:8px }
+#principal .languages a[aria-current] { color:var(--gold); background:#172b40; font-weight:700 }
+#principal .languages a::after { display:none }
+#principal .languages a:focus-visible { outline:2px solid var(--gold); outline-offset:1px }
+.locale-note { color:var(--cream); padding-block:.85rem; font-size:.9rem; line-height:1.5 }
+@media(max-width:1010px){
+ #principal .languages { grid-column:1/-1; border:0; padding:0 }
+ #principal .languages a { min-width:44px; min-height:44px }
+}
