@@ -105,3 +105,18 @@
  #principal .languages { grid-column:1/-1; border:0; padding:0 }
  #principal .languages a { min-width:44px; min-height:44px }
 }
+
+#descarga .requirements { min-width: 0 }
+.requirements table { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: left; font-size: .94rem; line-height: 1.4 }
+.requirements th, .requirements td { padding: .55rem .35rem; vertical-align: top; border-bottom: 1px solid var(--line); overflow-wrap: anywhere }
+.requirements tr > :first-child { width: 22%; padding-left: 0 }
+.requirements thead th { color: var(--gold); font-weight: 600 }
+.requirements tbody th { color: var(--cream); font-weight: 500 }
+#descarga .requirements p { margin-block: .75rem 1rem; max-width: 58ch }
+@media (min-width: 1011px) { #descarga { grid-template-columns: minmax(0,.8fr) minmax(0,1.2fr) } }
+@media (max-width: 1010px) { #descarga { grid-template-columns: minmax(0,1fr) } }
+@media (max-width: 480px) {
+ .requirements table { font-size: .875rem }
+ .requirements tr > :first-child { width: 31% }
+ .requirements tr > :last-child { padding-left: .16rem; padding-right: 0 }
+}
