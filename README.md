@@ -6,7 +6,7 @@ PYHARE es un juego de terror y supervivencia inspirado en el folclore de Corrien
 
 ## Mantenimiento
 
-Desde la raíz, corré `python -m http.server 8080 --bind 127.0.0.1 --directory public`. Revisá los enlaces, el video y las capturas en pantallas chicas y grandes. La API consulta versiones estables de Windows en cada visita. Una publicación nueva del juego no requiere cambiar el sitio.
+Desde la raíz, corré `python -m http.server 8080 --bind 127.0.0.1 --directory public`. Revisá los enlaces, el video y las capturas en pantallas chicas y grandes. La API consulta las versiones públicas de Windows. El sitio da prioridad a las versiones estables y reconoce las Alpha autorizadas por etiqueta y SHA-256. La Alpha.2 ofrece un ZIP portátil y un instalador.
 
 ## Publicación
 

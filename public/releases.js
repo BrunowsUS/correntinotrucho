@@ -7,6 +7,8 @@
     ["v0.1.0-alpha.1", "fe21800a2cc341401b8d1035f1315983db65c0bedc317014a896cad07565beb7"],
     ["v0.1.0-alpha.2", "bcdb3922c970f87dba810b57b207b2ee58d439fee43f4bd6acf3ce6762113482"],
   ]);
+  const installerName = "PYHARE-ALPHA-1.0.0-Setup-x64.exe";
+  const installerHash = "18735dc34db6bd3f466552cda5fe8e4256cf7515b8e54914eb3cc404e20dea13";
   const status = root.querySelector('[role="status"]');
   const history = root.querySelector("#history");
   const releases = `https://github.com/${repository}/releases`;
@@ -15,6 +17,9 @@
     "es-AR": {
       download: "Descargar para Windows",
       alpha: "Descargar Alpha",
+      portable: "Descargar ZIP portátil",
+      setup: "Descargar instalador",
+      installer: "Instalador",
       notice: "PYHARE está en desarrollo.",
       notes: "Notas de la versión",
       github: "Leer en GitHub",
@@ -27,6 +32,9 @@
     "pt-BR": {
       download: "Baixar para Windows",
       alpha: "Baixar Alpha",
+      portable: "Baixar ZIP portátil",
+      setup: "Baixar instalador",
+      installer: "Instalador",
       notice: "PYHARE está em desenvolvimento.",
       notes: "Notas da versão",
       github: "Ler no GitHub",
@@ -39,6 +47,9 @@
     en: {
       download: "Download for Windows",
       alpha: "Download Alpha",
+      portable: "Download portable ZIP",
+      setup: "Download installer",
+      installer: "Installer",
       notice: "PYHARE is in development.",
       notes: "Release notes",
       github: "Read on GitHub",
@@ -110,7 +121,13 @@
           a.browser_download_url === url.slice(0, -file.length) + a.name);
         const digest = /^sha256:[a-f0-9]{64}$/i.test(asset.digest) ? asset.digest.slice(7) : null;
         if (alpha && digest?.toLowerCase() !== alphaDigests.get(tag)) continue;
-        published.set(tag, { tag, alpha, notes: release.body, date, count, size, url, digest, checksum: checksum?.browser_download_url });
+        const installer = tag === "v0.1.0-alpha.2" && assets.find(a =>
+          a.name === installerName && a.state === "uploaded" && a.digest === "sha256:" + installerHash &&
+          a.browser_download_url === releases + "/download/" + tag + "/" + installerName &&
+          a.size === 312961785 && Number.isSafeInteger(a.download_count) && a.download_count >= 0);
+        const transfers = count + (installer ? installer.download_count : 0);
+        if (!Number.isSafeInteger(transfers)) throw new Error("Invalid count");
+        published.set(tag, { tag, alpha, installer, notes: release.body, date, count: transfers, size, url, digest, checksum: checksum?.browser_download_url });
       }
       if (!response.headers.get("Link")?.includes('rel="next"')) {
         return [...published.values()].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
@@ -128,7 +145,7 @@
       const versions = await packages(controller.signal);
       const latest = versions.find(version => !version.alpha) || versions[0];
       if (!latest) return;
-      const button = link(latest.url, latest.alpha ? words.alpha : words.download);
+      const button = link(latest.url, latest.installer ? words.portable : latest.alpha ? words.alpha : words.download);
       button.className = "action";
       const metadata = document.createElement("span");
       metadata.className = "package";
@@ -145,6 +162,15 @@
       }
       status.lang = history.lang = locale;
       status.replaceChildren(button, metadata, stats);
+      if (latest.installer) {
+        const choices = document.createElement("div");
+        choices.className = "download-options";
+        const setup = link(latest.installer.browser_download_url, words.setup);
+        setup.className = "secondary";
+        status.insertBefore(choices, button);
+        choices.append(button, setup);
+        metadata.append(" · " + words.installer + " " + fileSize(latest.installer.size));
+      }
       if (latest.alpha) {
         const notice = document.createElement("p");
         notice.textContent = words.notice;
@@ -171,8 +197,13 @@
         check.append(title);
         if (latest.digest) {
           const code = document.createElement("code");
-          code.textContent = latest.digest;
+          code.textContent = latest.installer ? "ZIP · " + latest.digest : latest.digest;
           check.append(code);
+          if (latest.installer) {
+            const setupCode = document.createElement("code");
+            setupCode.textContent = words.installer + " · " + installerHash;
+            check.append(setupCode);
+          }
         } else {
           check.append(link(latest.checksum, latest.checksum.split("/").pop()));
         }
