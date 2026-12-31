@@ -3,12 +3,27 @@
   const { repository, package: file } = root.dataset;
   if (!/^[\w-]+\/[\w.-]+$/.test(repository) || /\/\.{1,2}$/.test(repository) || !/^[\w.-]+\.zip$/.test(file)) return;
 
-  const alphaDigests = new Map([
-    ["v0.1.0-alpha.1", "fe21800a2cc341401b8d1035f1315983db65c0bedc317014a896cad07565beb7"],
-    ["v0.1.0-alpha.2", "bcdb3922c970f87dba810b57b207b2ee58d439fee43f4bd6acf3ce6762113482"],
+  const reviewedPackages = new Map([
+    ["v0.1.0-alpha.1", {
+      zipHash: "fe21800a2cc341401b8d1035f1315983db65c0bedc317014a896cad07565beb7",
+    }],
+    ["v0.1.0-alpha.2", {
+      zipHash: "bcdb3922c970f87dba810b57b207b2ee58d439fee43f4bd6acf3ce6762113482",
+      installer: {
+        name: "PYHARE-ALPHA-1.0.0-Setup-x64.exe",
+        size: 312961785,
+        hash: "18735dc34db6bd3f466552cda5fe8e4256cf7515b8e54914eb3cc404e20dea13",
+      },
+    }],
+    ["v1.0.1", {
+      zipHash: "d56d60db5039f383061b9d77f88e11dca3ff2b01804404a15bfc469f442c8052",
+      installer: {
+        name: "PYHARE-1.0.1-Setup-x64.exe",
+        size: 191520286,
+        hash: "32ecf3217860ec70949a7f794818d156bd9aff02ad4578aff965ea39367b8fda",
+      },
+    }],
   ]);
-  const installerName = "PYHARE-ALPHA-1.0.0-Setup-x64.exe";
-  const installerHash = "18735dc34db6bd3f466552cda5fe8e4256cf7515b8e54914eb3cc404e20dea13";
   const status = root.querySelector('[role="status"]');
   const history = root.querySelector("#history");
   const releases = `https://github.com/${repository}/releases`;
@@ -103,7 +118,8 @@
       for (const release of list) {
         const { tag_name: tag, published_at: date, assets } = release;
         if (release.draft !== false) continue;
-        const alpha = release.prerelease === true && alphaDigests.has(tag);
+        const reviewed = reviewedPackages.get(tag);
+        const alpha = release.prerelease === true && Boolean(reviewed);
         if (!alpha && (release.prerelease !== false || typeof tag !== "string" || !/^v\d+\.\d+\.\d+$/.test(tag))) continue;
         if (typeof date !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(date) ||
             !Number.isFinite(Date.parse(date)) || new Date(date).toISOString() !== date.replace("Z", ".000Z") ||
@@ -120,11 +136,12 @@
           [file + ".sha256", "SHA256SUMS", "SHA256SUMS.txt"].includes(a.name) &&
           a.browser_download_url === url.slice(0, -file.length) + a.name);
         const digest = /^sha256:[a-f0-9]{64}$/i.test(asset.digest) ? asset.digest.slice(7) : null;
-        if (alpha && digest?.toLowerCase() !== alphaDigests.get(tag)) continue;
-        const installer = tag === "v0.1.0-alpha.2" && assets.find(a =>
-          a.name === installerName && a.state === "uploaded" && a.digest === "sha256:" + installerHash &&
-          a.browser_download_url === releases + "/download/" + tag + "/" + installerName &&
-          a.size === 312961785 && Number.isSafeInteger(a.download_count) && a.download_count >= 0);
+        if (reviewed && digest?.toLowerCase() !== reviewed.zipHash) continue;
+        const expected = reviewed?.installer;
+        const installer = expected && assets.find(a =>
+          a.name === expected.name && a.state === "uploaded" && a.digest === "sha256:" + expected.hash &&
+          a.browser_download_url === releases + "/download/" + tag + "/" + expected.name &&
+          a.size === expected.size && Number.isSafeInteger(a.download_count) && a.download_count >= 0);
         const transfers = count + (installer ? installer.download_count : 0);
         if (!Number.isSafeInteger(transfers)) throw new Error("Invalid count");
         published.set(tag, { tag, alpha, installer, notes: release.body, date, count: transfers, size, url, digest, checksum: checksum?.browser_download_url });
@@ -201,7 +218,7 @@
           check.append(code);
           if (latest.installer) {
             const setupCode = document.createElement("code");
-            setupCode.textContent = words.installer + " · " + installerHash;
+            setupCode.textContent = words.installer + " · " + latest.installer.digest.slice(7);
             check.append(setupCode);
           }
         } else {
