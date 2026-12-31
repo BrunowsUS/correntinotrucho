@@ -14,8 +14,8 @@ def git(*args):
 revision = git("rev-parse", "HEAD").decode().strip()
 expected = {name: sha for sha, name in (line.split(" *public/") for line in
             git("show", revision + ":SHA256SUMS").decode().splitlines())}
-with tarfile.open(fileobj=io.BytesIO(git("archive", "--format=tar", revision + ":public"))) as tar:
-    files = {f.name: tar.extractfile(f).read() for f in tar if f.isfile()}
+with tarfile.open(fileobj=io.BytesIO(git("archive", "--format=tar", revision, "public/"))) as tar:
+    files = {f.name.removeprefix("public/"): tar.extractfile(f).read() for f in tar if f.isfile()}
 if {k: hashlib.sha256(v).hexdigest() for k,v in files.items()} != expected:
     raise ValueError("Manifest mismatch")
 video = "/assets/teaser/pyhare_tr01_r4_720p.mp4"
