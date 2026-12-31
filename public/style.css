@@ -44,6 +44,16 @@
 #release .package + p { margin-top: .4rem }
 .credits a { overflow-wrap: anywhere }
 #archivo, #descarga { border-top: 1px solid var(--line) }
+/* Fit the expand icon in the gap between columns five and six. */
+#archivo a[href$="tropero-864.webp"] svg {
+  right: 16.667%;
+  bottom: 2%;
+  transform: translateX(50%);
+  width: min(9%, 34px);
+  height: auto;
+  aspect-ratio: 1;
+  padding: min(1.6%, 6px);
+}
 #archivo h3 { font-size: 1.25rem; margin-block: 1rem .4rem }
 #archivo p { font-size: 1rem; max-width: 42ch }
 #creditos { margin-top: 1.25rem; max-width: 48ch }
