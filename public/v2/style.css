@@ -212,7 +212,7 @@ figcaption { padding: .65rem .4rem 0; text-align: center }
 
 .play, .info { display: grid; grid-template-columns: 1fr 1fr; gap: 6vw; border-top: 1px solid var(--line); padding-block: var(--space) }
 .play { align-items: center }
-.play img { width: 100%; border-radius: 20px; object-fit: cover; aspect-ratio: 1.32; object-position: 56% center }
+.play img { width: 100%; border-radius: 20px; object-fit: cover; aspect-ratio: 1.48; object-position: 42% center }
 .kicker + h2 { margin-top: .75rem }
 .play div > p:not(.kicker), .info p:not(.kicker) { margin-block: 1rem 1.6rem; max-width: 48ch }
 details { border-block-start: 1px solid var(--line) }

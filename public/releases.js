@@ -201,7 +201,7 @@
     const action = document.querySelector(".actions a");
     action.href = "#descarga";
     action.innerHTML = '<svg aria-hidden="true"><use href="#download"/></svg>';
-    action.append(alpha ? words.alpha : action.dataset.ready);
+    action.append(alpha ? words.alpha + " " + tag.replace(/^v/, "") : action.dataset.ready);
     const stage = document.querySelector("#stage");
     stage.textContent = tag;
     stage.hidden = false;
@@ -248,7 +248,7 @@
         const notice = document.createElement("p");
         notice.textContent = words.notice;
         status.prepend(notice);
-        if (typeof latest.notes === "string" && latest.notes.trim()) {
+        if (locale === "es-AR" && typeof latest.notes === "string" && latest.notes.trim()) {
           const details = document.createElement("details");
           const summary = document.createElement("summary");
           summary.textContent = words.notes;
