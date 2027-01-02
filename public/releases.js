@@ -198,10 +198,6 @@
   }
 
   function showDownload(tag, alpha) {
-    const action = document.querySelector(".actions a");
-    action.href = "#descarga";
-    action.innerHTML = '<svg aria-hidden="true"><use href="#download"/></svg>';
-    action.append(alpha ? words.alpha + " " + tag.replace(/^v/, "") : action.dataset.ready);
     const stage = document.querySelector("#stage");
     stage.textContent = tag;
     stage.hidden = false;
